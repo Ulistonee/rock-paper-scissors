@@ -16,5 +16,9 @@ export const useGameStore = defineStore('game', () => {
     movesCount.value++
   }
 
-  return { moves, movesCount, registerMove }
+  function setMoves(newMoves: Move[]) {
+    moves.value = newMoves.map(move => ({ name: move.name, icon: move.icon }))
+  }
+
+  return { moves, movesCount, registerMove, setMoves }
 })

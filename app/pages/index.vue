@@ -14,21 +14,24 @@ const hmac = ref<string | null>(null)
 const roundResult = ref<RoundResult | null>(null)
 const loading = ref(false)
 const errorMessage = ref<string | null>(null)
-const verified = ref<boolean | null>(null) // null — ещё не проверяли
+const verified = ref<boolean | null>(null)
 
 const resultText: Record<Outcome, string> = {
-  win: 'Ты победил! 🎉',
+  win: 'Ты победил!',
   lose: 'Компьютер победил',
   draw: 'Ничья',
 }
 
-// Достаём текст ошибки, который сервер положил в createError({ statusMessage })
 function getErrorMessage(e: unknown): string {
-  const err = e as { data?: { statusMessage?: string } }
-  return err.data?.statusMessage ?? 'Не удалось связаться с сервером'
+  if (typeof e === 'object' && e !== null && 'data' in e) {
+    const data = e.data
+    if (typeof data === 'object' && data !== null && 'statusMessage' in data && typeof data.statusMessage === 'string') {
+      return data.statusMessage
+    }
+  }
+  return 'Не удалось связаться с сервером'
 }
 
-// Новый раунд: сервер загадывает ход и присылает его HMAC
 async function startRound() {
   selected.value = null
   roundResult.value = null
@@ -51,11 +54,10 @@ async function startRound() {
 }
 
 function choose(name: string) {
-  if (roundResult.value) return // раунд уже сыгран — менять ход нельзя
+  if (roundResult.value) return
   selected.value = name
 }
 
-// Отправляем ход игрока: сервер раскрывает свой ход, результат и ключ
 async function makeMove() {
   if (!selected.value || !roundId.value) return
   errorMessage.value = null
@@ -73,20 +75,19 @@ async function makeMove() {
   }
 }
 
-// Проверка честности: считаем HMAC из раскрытого ключа и хода компьютера
-// и сравниваем с тем HMAC, который сервер показал ДО нашего хода
 function verify() {
   if (!roundResult.value || !hmac.value) return
   const recomputed = computeHmac(roundResult.value.key, roundResult.value.computerMove)
   verified.value = recomputed === hmac.value
 }
 
-// Только в браузере: при SSR раунд не начинаем
 onMounted(startRound)
 </script>
 
 <template>
   <main class="game">
+    <NuxtLink to="/settings" class="settings-link">⚙️ Настройки</NuxtLink>
+
     <header class="game__header">
       <span class="counter">Ходов сделано: {{ game.movesCount }}</span>
       <h1 class="game__title">Rock · Paper · Scissors</h1>
@@ -125,11 +126,9 @@ onMounted(startRound)
       <button v-if="verified === null" class="verify" @click="verify">
         🔍 Проверить честность
       </button>
-      <p v-else-if="verified" class="verify-result verify-result--ok">
-        ✅ HMAC совпадает — компьютер выбрал ход до тебя и не менял его
+      <p v-else-if="verified" class="verify-result verify-result--ok">HMAC совпадает — компьютер выбрал ход до тебя и не менял его
       </p>
-      <p v-else class="verify-result verify-result--fail">
-        ❌ HMAC не совпадает — ход компьютера был подменён
+      <p v-else class="verify-result verify-result--fail">HMAC не совпадает — ход компьютера был подменён
       </p>
     </section>
 
@@ -157,9 +156,25 @@ onMounted(startRound)
   justify-content: center;
   gap: 2.5rem;
   padding: 2rem;
-  background: radial-gradient(circle at top, #1e1b4b 0%, #0b0b14 60%);
-  color: #e5e7eb;
-  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.settings-link {
+  position: fixed;
+  top: 1.25rem;
+  right: 1.25rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #c4b5fd;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.settings-link:hover {
+  background: rgba(167, 139, 250, 0.12);
 }
 
 .game__header {

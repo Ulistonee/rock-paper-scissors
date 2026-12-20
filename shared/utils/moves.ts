@@ -1,25 +1,30 @@
 export const MAX_MOVES = 25
 export const MAX_MOVE_NAME_LENGTH = 30
 
-/**
- * Проверяет список названий ходов.
- * Возвращает текст ошибки или null, если всё в порядке.
- * Используется и на сервере (round/start), и в настройках (кнопка «Сохранить»).
- */
-export function validateMoves(names: unknown): string | null {
-  if (!Array.isArray(names)) return 'Список ходов должен быть массивом'
-  if (names.length < 3) return 'Ходов должно быть не меньше 3'
-  if (names.length % 2 === 0) return 'Количество ходов должно быть нечётным'
-  if (names.length > MAX_MOVES) return `Ходов должно быть не больше ${MAX_MOVES}`
+export type ValidateMovesResult =
+  | { ok: true, moves: string[] }
+  | { ok: false, error: string }
 
+export function validateMoves(names: unknown): ValidateMovesResult {
+  if (!Array.isArray(names)) return { ok: false, error: 'Список ходов должен быть массивом' }
+  if (names.length < 3) return { ok: false, error: 'Ходов должно быть не меньше 3' }
+  if (names.length % 2 === 0) return { ok: false, error: 'Количество ходов должно быть нечётным' }
+  if (names.length > MAX_MOVES) return { ok: false, error: `Ходов должно быть не больше ${MAX_MOVES}` }
+
+  const moves: string[] = []
   const seen = new Set<string>()
   for (const name of names) {
-    if (typeof name !== 'string' || name.trim() === '') return 'Названия ходов не должны быть пустыми'
-    if (name.length > MAX_MOVE_NAME_LENGTH) return `Название «${name}» длиннее ${MAX_MOVE_NAME_LENGTH} символов`
+    if (typeof name !== 'string' || name.trim() === '') {
+      return { ok: false, error: 'Названия ходов не должны быть пустыми' }
+    }
+    if (name.length > MAX_MOVE_NAME_LENGTH) {
+      return { ok: false, error: `Название «${name}» длиннее ${MAX_MOVE_NAME_LENGTH} символов` }
+    }
     const key = name.trim().toLowerCase()
-    if (seen.has(key)) return `Ход «${name}» встречается дважды`
+    if (seen.has(key)) return { ok: false, error: `Ход «${name}» встречается дважды` }
     seen.add(key)
+    moves.push(name)
   }
 
-  return null
+  return { ok: true, moves }
 }

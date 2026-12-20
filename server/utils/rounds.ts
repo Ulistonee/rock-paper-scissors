@@ -1,14 +1,11 @@
-// Хранилище раундов в памяти сервера: roundId → секреты раунда.
-// Ход компьютера и ключ живут только здесь, пока игрок не сделает свой ход.
-
 export interface Round {
-  moves: string[]        // порядок ходов на момент старта — по нему потом считается результат
+  moves: string[]
   computerMove: string
-  key: string            // секретный ключ HMAC (hex)
+  key: string
   expiresAt: number
 }
 
-const ROUND_TTL_MS = 10 * 60 * 1000 // раунд «протухает» через 10 минут
+const ROUND_TTL_MS = 10 * 60 * 1000
 
 const rounds = new Map<string, Round>()
 
@@ -24,7 +21,6 @@ export function saveRound(id: string, round: Omit<Round, 'expiresAt'>) {
   rounds.set(id, { ...round, expiresAt: Date.now() + ROUND_TTL_MS })
 }
 
-/** Достаёт раунд и сразу удаляет его — каждый раунд можно завершить только один раз */
 export function takeRound(id: string): Round | null {
   const round = rounds.get(id)
   rounds.delete(id)
