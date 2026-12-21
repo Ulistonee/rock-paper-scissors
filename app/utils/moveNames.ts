@@ -55,7 +55,6 @@ function pickUnused(taken: Set<string>): Move {
   const fromPool = pickRandom(free)
   if (fromPool) return { ...fromPool }
 
-  // Готовые имена закончились — собираем «прилагательное + существительное» (Crimson Dragon)
   const combos: Move[] = []
   for (const adjective of ADJECTIVES) {
     for (const base of NAME_POOL) {
@@ -69,7 +68,6 @@ function pickUnused(taken: Set<string>): Move {
   return { name: `Wildcard ${taken.size + 1}`, icon: '🃏' }
 }
 
-/** Придумывает count новых ходов с красивыми именами, не повторяя existingNames */
 export function generateMoves(count: number, existingNames: string[]): Move[] {
   const taken = new Set(existingNames.map(name => name.trim().toLowerCase()))
   const result: Move[] = []

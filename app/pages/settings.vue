@@ -7,7 +7,6 @@ interface DraftMove extends Move {
 
 const game = useGameStore()
 
-// Черновик: правим копию, в стор попадает только по кнопке «Сохранить»
 let nextId = 0
 const draft = ref<DraftMove[]>(game.moves.map(move => ({ ...move, id: nextId++ })))
 
@@ -20,15 +19,6 @@ const outcomeSymbol: Record<Outcome, string> = {
   win: '✓',
   lose: '✗',
   draw: '—',
-}
-
-// 1 ход, 2 хода, 5 ходов, 11 ходов, 21 ход
-function pluralMoves(n: number): string {
-  const lastTwo = n % 100
-  const last = n % 10
-  if (last === 1 && lastTwo !== 11) return 'ход'
-  if (last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14)) return 'хода'
-  return 'ходов'
 }
 
 function addMoves() {

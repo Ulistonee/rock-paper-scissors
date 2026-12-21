@@ -22,16 +22,6 @@ const resultText: Record<Outcome, string> = {
   draw: 'Ничья',
 }
 
-function getErrorMessage(e: unknown): string {
-  if (typeof e === 'object' && e !== null && 'data' in e) {
-    const data = e.data
-    if (typeof data === 'object' && data !== null && 'statusMessage' in data && typeof data.statusMessage === 'string') {
-      return data.statusMessage
-    }
-  }
-  return 'Не удалось связаться с сервером'
-}
-
 async function startRound() {
   selected.value = null
   roundResult.value = null

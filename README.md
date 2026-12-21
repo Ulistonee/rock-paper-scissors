@@ -1,75 +1,113 @@
-# Nuxt Minimal Starter
+# Камень · Ножницы · Бумага — обобщённая версия
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+Веб-игра против компьютера с любым нечётным числом ходов, доказуемо честным ходом компьютера (HMAC) и AI-помощником, который отвечает на вопросы о правилах.
 
-## Setup
+**Демо:** _ссылка появится после деплоя_
 
-Make sure to install dependencies:
+## Возможности
+
+- По умолчанию 3 хода: Rock, Paper, Scissors.
+- В настройках (`/settings`) можно:
+  - менять порядок ходов перетаскиванием — порядок задаёт правила;
+  - переименовывать и удалять ходы;
+  - добавлять ходы парами (число ходов всегда нечётное, от 3 до 25) — новые получают случайные имена вроде Osiris, Nebula, Kraken;
+  - смотреть таблицу «кто кого бьёт» для текущего порядка.
+- Честность компьютера: его ход фиксируется **до** хода игрока и проверяется по HMAC прямо в игре.
+- AI-помощник (кнопка 💬): отвечает на вопросы вроде «Кого побеждает Osiris?», «Бьёт ли Paper Rock?», «Какая стратегия лучшая?».
+
+## Правила
+
+Ходы стоят по кругу в порядке из настроек (после последнего снова идёт первый). Каждый ход **побеждает (n−1)/2 ходов перед собой** и проигрывает стольким же после себя.
+
+Для Rock, Paper, Scissors это классические правила: Paper бьёт Rock, Scissors бьют Paper, Rock бьёт Scissors. При другом порядке или большем числе ходов пары меняются — актуальная таблица всегда есть в настройках.
+
+## Как проверить честность (HMAC)
+
+1. В начале раунда сервер загадывает ход, генерирует случайный 256-битный ключ и показывает **HMAC-SHA3-256(ключ, ход)**.
+2. Игрок выбирает свой ход.
+3. Сервер раскрывает ход компьютера и ключ.
+4. Кнопка «🔍 Проверить честность» пересчитывает HMAC в браузере и сравнивает с показанным до хода.
+
+Проверить можно и без нашего кода — в любом онлайн-калькуляторе HMAC:
+
+| Поле | Значение |
+|---|---|
+| Алгоритм | SHA3-256 |
+| Ключ | раскрытый ключ, формат **Hex** |
+| Сообщение | название хода компьютера, например `Paper` (с учётом регистра) |
+
+Результат должен совпасть с HMAC, который был показан до хода.
+
+## Стек
+
+- [Nuxt 4](https://nuxt.com) (Vue 3 + TypeScript) — фронтенд и серверные роуты в одном проекте
+- [Pinia](https://pinia.vuejs.org) — состояние в памяти
+- [vue-draggable-plus](https://vue-draggable-plus.pages.dev) — перетаскивание ходов
+- Node `crypto` на сервере и [@noble/hashes](https://github.com/paulmillr/noble-hashes) в браузере — HMAC-SHA3-256
+- [Groq](https://groq.com) (`openai/gpt-oss-120b`) — модель для AI-помощника
+
+## Запуск локально
+
+Нужен Node.js 20 или новее.
 
 ```bash
-# npm
 npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
-```
-
-## Development Server
-
-Start the development server on `http://localhost:3000`:
-
-```bash
-# npm
+cp .env.example .env   # и впиши свой GROQ_API_KEY
 npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
 ```
 
-## Production
+Открой http://localhost:3000.
 
-Build the application for production:
+Ключ Groq бесплатный: https://console.groq.com/keys. Без ключа игра работает, а помощник отвечает «не настроен ключ API».
 
-```bash
-# npm
-npm run build
+### Команды
 
-# pnpm
-pnpm build
+| Команда | Что делает |
+|---|---|
+| `npm run dev` | сервер разработки |
+| `npm run build` | продакшен-сборка в `.output/` |
+| `node .output/server/index.mjs` | запуск продакшен-сборки |
+| `npx nuxi typecheck` | проверка типов |
 
-# yarn
-yarn build
+### Переменные окружения
 
-# bun
-bun run build
+| Переменная | Обязательна | Описание |
+|---|---|---|
+| `GROQ_API_KEY` | нет | ключ Groq для AI-помощника |
+| `PORT` | нет | порт продакшен-сервера (по умолчанию 3000) |
+
+## Структура
+
+```
+app/
+  pages/index.vue          игра
+  pages/settings.vue       настройки ходов
+  components/AssistantChat.vue  чат с AI-помощником
+  stores/game.ts           ходы и счётчик (Pinia)
+  utils/                   HMAC в браузере, генератор имён, ошибки
+server/
+  api/round/start.post.ts  загадать ход, вернуть HMAC
+  api/round/finish.post.ts раскрыть ход и ключ, посчитать результат
+  api/assistant.post.ts    вопрос AI-помощнику
+  utils/                   хранилище раундов, промпт, лимит запросов
+shared/
+  utils/                   правила (outcome), проверка ходов — общие для клиента и сервера
 ```
 
-Locally preview production build:
+## Деплой
 
-```bash
-# npm
-npm run preview
+Раунды и лимит запросов хранятся в памяти сервера, поэтому нужен хостинг с **одним постоянно работающим Node-процессом** (Render, Railway, Fly.io). На serverless (Vercel, Netlify) раунд, начатый на одном экземпляре, может не найтись на другом.
 
-# pnpm
-pnpm preview
+Пример для [Render](https://render.com) — **New → Web Service**, подключить репозиторий:
 
-# yarn
-yarn preview
+| Настройка | Значение |
+|---|---|
+| Runtime | Node |
+| Build Command | `npm ci && npm run build` |
+| Start Command | `node .output/server/index.mjs` |
+| Environment | `GROQ_API_KEY` = твой ключ |
 
-# bun
-bun run preview
-```
+## Ограничения
 
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+- Ничего не сохраняется: после перезагрузки страницы ходы и счётчик сбрасываются, после перезапуска сервера — незавершённые раунды.
+- Бесплатный тариф Groq: около 10 запросов в минуту и 100 в день на весь аккаунт. Дополнительно — не больше 10 вопросов в минуту с одного IP.

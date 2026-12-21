@@ -2,6 +2,9 @@
   "name": "rock-paper-scissors",
   "type": "module",
   "private": true,
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
@@ -12,6 +15,7 @@
   "dependencies": {
     "@noble/hashes": "^2.5.1",
     "@pinia/nuxt": "^1.0.4",
+    "groq-sdk": "^1.6.0",
     "nuxt": "^4.7.1",
     "pinia": "^4.1.1",
     "vue": "^3.5.46",
